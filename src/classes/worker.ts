@@ -520,7 +520,7 @@ export class Worker<
     try {
       this.running = true;
 
-      if (this.closing || this.paused) {
+      if (this.closing || this.closed || this.paused) {
         return;
       }
 
@@ -567,13 +567,17 @@ export class Worker<
 
     let tokenPostfix = 0;
 
-    while ((!this.closing && !this.paused) || asyncFifoQueue.numTotal() > 0) {
+    while (
+      (!this.closing && !this.closed && !this.paused) ||
+      asyncFifoQueue.numTotal() > 0
+    ) {
       /**
        * This inner loop tries to fetch jobs concurrently, but if we are waiting for a job
        * to arrive at the queue we should not try to fetch more jobs (as it would be pointless)
        */
       while (
         !this.closing &&
+        !this.closed &&
         !this.paused &&
         !this.waiting &&
         asyncFifoQueue.numTotal() < this._concurrency &&
@@ -669,7 +673,7 @@ export class Worker<
       return;
     }
 
-    if (this.closing) {
+    if (this.closing || this.closed) {
       return;
     }
 
@@ -744,7 +748,7 @@ export class Worker<
     }
 
     try {
-      if (!this.closing && !this.isRateLimited()) {
+      if (!this.closing && !this.closed && !this.isRateLimited()) {
         const blockTimeout = this.getBlockTimeout(blockUntil);
 
         if (blockTimeout > 0) {
@@ -1259,7 +1263,7 @@ export class Worker<
    */
   async startStalledCheckTimer(): Promise<void> {
     if (!this.opts.skipStalledCheck) {
-      if (!this.closing && !this.stalledCheckerRunning) {
+      if (!this.closing && !this.closed && !this.stalledCheckerRunning) {
         await this.trace<void>(
           SpanKind.INTERNAL,
           'startStalledCheckTimer',
@@ -1285,7 +1289,7 @@ export class Worker<
   }
 
   private async stalledChecker() {
-    while (!(this.closing || this.paused)) {
+    while (!(this.closing || this.closed || this.paused)) {
       await this.checkConnectionError(() => this.moveStalledJobsToWait());
 
       await new Promise<void>(resolve => {

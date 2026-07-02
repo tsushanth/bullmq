@@ -31,7 +31,7 @@ describe('Concurrency', () => {
     connection = createTestConnection();
   });
 
-  beforeEach(async () => {
+  beforeEach(() => {
     queueName = `test-${randomUUID()}`;
   });
 
