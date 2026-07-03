@@ -775,7 +775,7 @@ export class Worker<
       if (isNotConnectionError(<Error>error)) {
         this.emit('error', <Error>error);
       }
-      if (!this.closing) {
+      if (!this.closing && !this.closed) {
         await this.delay();
       }
     }
@@ -1035,7 +1035,7 @@ export class Worker<
       const completed = await job.moveToCompleted(
         result,
         token,
-        fetchNextCallback() && !(this.closing || this.paused),
+        fetchNextCallback() && !(this.closing || this.closed || this.paused),
       );
       this.emit('completed', job, result, 'active');
 
@@ -1071,7 +1071,8 @@ export class Worker<
         return;
       }
 
-      const fetchNext = fetchNextCallback() && !(this.closing || this.paused);
+      const fetchNext =
+        fetchNextCallback() && !(this.closing || this.closed || this.paused);
       if (
         err instanceof DelayedError ||
         err.name == 'DelayedError' ||
