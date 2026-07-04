@@ -365,7 +365,7 @@ export class QueueEvents extends QueueBase {
 
     let id = opts.lastEventId || '$';
 
-    while (!this.closing) {
+    while (!this.closing && !this.closed) {
       this.blocking = true;
       // Cast to actual return type, see: https://github.com/DefinitelyTyped/DefinitelyTyped/issues/44301
       const data: StreamReadRaw = await this.checkConnectionError(() =>
